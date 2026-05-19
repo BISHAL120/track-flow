@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeFlow — Import/Export Management</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --sidebar-bg: #0f172a;
+  --sidebar-hover: #1e293b;
+  --sidebar-active: #0ea5e9;
+  --accent: #0ea5e9;
+  --accent-dark: #0284c7;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --purple: #8b5cf6;
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden;}
+
+/* SIDEBAR */
+#sidebar{width:220px;min-width:220px;background:var(--sidebar-bg);display:flex;flex-direction:column;height:100vh;overflow-y:auto;}
+.brand{padding:20px 16px 16px;border-bottom:1px solid #1e293b;}
+.brand-logo{display:flex;align-items:center;gap:10px;}
+.brand-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.brand-name{color:#fff;font-size:15px;font-weight:700;letter-spacing:-.3px;}
+.brand-sub{color:#475569;font-size:10px;margin-top:1px;text-transform:uppercase;letter-spacing:.5px;}
+.nav{padding:12px 8px;flex:1;}
+.nav-group{margin-bottom:20px;}
+.nav-label{color:#475569;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;padding:0 8px;margin-bottom:6px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;color:#94a3b8;font-size:13px;font-weight:500;transition:all .15s;margin-bottom:2px;}
+.nav-item:hover{background:var(--sidebar-hover);color:#e2e8f0;}
+.nav-item.active{background:var(--sidebar-active);color:#fff;}
+.nav-item .icon{font-size:15px;width:20px;text-align:center;}
+.nav-badge{margin-left:auto;background:#ef4444;color:#fff;border-radius:10px;font-size:10px;padding:1px 6px;font-weight:600;}
+
+/* MAIN */
+#main{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+#topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:16px;flex-shrink:0;}
+#topbar h1{font-size:17px;font-weight:700;color:var(--text);flex:1;}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 12px;width:240px;}
+.search-box input{border:none;background:transparent;font-size:13px;color:var(--text);outline:none;width:100%;}
+.search-box input::placeholder{color:var(--muted);}
+.topbar-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);font-size:13px;font-weight:500;cursor:pointer;color:var(--text);}
+.topbar-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+.topbar-btn:hover{opacity:.85;}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;}
+
+#content{flex:1;overflow-y:auto;padding:24px;}
+
+/* VIEWS */
+.view{display:none;}
+.view.active{display:block;}
+
+/* CARDS */
+.card{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:20px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.kpi-card{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:20px;position:relative;overflow:hidden;}
+.kpi-label{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:8px;}
+.kpi-value{font-size:26px;font-weight:800;color:var(--text);line-height:1;}
+.kpi-change{display:flex;align-items:center;gap:4px;margin-top:8px;font-size:12px;}
+.kpi-up{color:var(--success);}
+.kpi-down{color:var(--danger);}
+.kpi-icon{position:absolute;top:16px;right:16px;font-size:28px;opacity:.15;}
+
+/* TABLES */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;padding:10px 14px;background:var(--bg);color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);}
+td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#f8fafc;}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;gap:4px;}
+.badge-blue{background:#eff6ff;color:#1d4ed8;}
+.badge-green{background:#f0fdf4;color:#166534;}
+.badge-amber{background:#fffbeb;color:#92400e;}
+.badge-red{background:#fef2f2;color:#991b1b;}
+.badge-purple{background:#faf5ff;color:#5b21b6;}
+.badge-gray{background:#f8fafc;color:#475569;}
+
+/* SECTION HEADERS */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.section-title{font-size:15px;font-weight:700;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;border:1px solid var(--border);font-size:13px;font-weight:600;cursor:pointer;background:var(--card);color:var(--text);transition:all .15s;}
+.btn:hover{opacity:.85;}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+.btn-sm{padding:5px 12px;font-size:12px;}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success);}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger);}
+
+/* PRODUCT CATALOG */
+.catalog-layout{display:grid;grid-template-columns:220px 1fr;gap:20px;}
+.category-tree{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:16px;height:fit-content;}
+.cat-item{padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;transition:all .15s;}
+.cat-item:hover,.cat-item.active{background:var(--accent);color:#fff;}
+.subcat-item{padding:5px 10px 5px 22px;border-radius:8px;cursor:pointer;font-size:12px;color:var(--muted);transition:all .15s;}
+.subcat-item:hover,.subcat-item.active{background:#eff6ff;color:var(--accent);}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
+.product-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all .15s;}
+.product-card:hover{box-shadow:0 4px 20px rgba(0,0,0,.08);border-color:var(--accent);}
+.product-img{width:100%;height:100px;background:linear-gradient(135deg,#f1f5f9,#e2e8f0);border-radius:8px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;font-size:32px;}
+.product-name{font-size:13px;font-weight:600;margin-bottom:4px;}
+.product-sku{font-size:11px;color:var(--muted);}
+.product-price{font-size:15px;font-weight:700;color:var(--accent);margin-top:8px;}
+
+/* PAYMENTS */
+.payment-method{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg);border-radius:8px;font-size:13px;}
+.pm-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+
+/* STOREFRONT */
+.link-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:12px;}
+.link-url{font-family:monospace;font-size:12px;background:var(--bg);padding:8px 12px;border-radius:6px;color:var(--accent);word-break:break-all;margin:10px 0;}
+.qr-placeholder{width:100px;height:100px;background:var(--bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:48px;}
+.time-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;}
+
+/* SCANNER */
+#scanner-view{text-align:center;}
+#video-container{position:relative;max-width:480px;margin:0 auto;border-radius:16px;overflow:hidden;background:#000;}
+#video-feed{width:100%;height:320px;object-fit:cover;display:block;}
+.scan-overlay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:200px;height:120px;border:2px solid var(--accent);border-radius:8px;}
+.scan-line{position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent);animation:scan 2s ease-in-out infinite;}
+@keyframes scan{0%{top:0}50%{top:calc(100% - 2px)}100%{top:0}}
+
+/* FORMS */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-label{font-size:12px;font-weight:600;color:var(--muted);}
+.form-input{padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);font-family:var(--font);outline:none;transition:border-color .15s;}
+.form-input:focus{border-color:var(--accent);}
+select.form-input{cursor:pointer;}
+
+/* CHARTS */
+.chart-container{position:relative;height:250px;}
+
+/* MODAL */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:100;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border-radius:16px;padding:24px;max-width:540px;width:90%;max-height:85vh;overflow-y:auto;}
+.modal h2{font-size:17px;font-weight:700;margin-bottom:20px;}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
+
+/* PROGRESS BAR */
+.progress-bar{height:6px;background:var(--bg);border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:99px;transition:width .3s;}
+
+/* SHIPPING TRACKER */
+.track-step{display:flex;gap:12px;margin-bottom:16px;}
+.track-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;margin-top:2px;}
+.track-line{width:2px;height:40px;background:var(--border);margin:4px 0 0 6px;}
+
+/* TABS */
+.tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:10px;margin-bottom:20px;width:fit-content;}
+.tab{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;color:var(--muted);transition:all .15s;}
+.tab.active{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+
+/* NOTIFICATION */
+.notif{position:fixed;bottom:24px;right:24px;background:#0f172a;color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;z-index:200;display:none;animation:slideUp .3s ease;}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="brand">
+    <div class="brand-logo">
+      <div class="brand-icon">🌐</div>
+      <div>
+        <div class="brand-name">TradeFlow</div>
+        <div class="brand-sub">Import / Export</div>
+      </div>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="nav-group">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" onclick="showView('dashboard')"><span class="icon">📊</span>Dashboard</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Catalog</div>
+      <div class="nav-item" onclick="showView('products')"><span class="icon">📦</span>Products</div>
+      <div class="nav-item" onclick="showView('inventory')"><span class="icon">🏭</span>Inventory</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Trade</div>
+      <div class="nav-item" onclick="showView('orders')"><span class="icon">📋</span>Orders<span class="nav-badge">3</span></div>
+      <div class="nav-item" onclick="showView('payments')"><span class="icon">💳</span>Payments</div>
+      <div class="nav-item" onclick="showView('shipping')"><span class="icon">🚢</span>Shipping</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Clients</div>
+      <div class="nav-item" onclick="showView('clients')"><span class="icon">👥</span>CRM</div>
+      <div class="nav-item" onclick="showView('invoices')"><span class="icon">🧾</span>Invoices & Docs</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Insights</div>
+      <div class="nav-item" onclick="showView('reports')"><span class="icon">📈</span>Reports</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Special</div>
+      <div class="nav-item" onclick="showView('storefront')"><span class="icon">🔗</span>Storefront Links</div>
+      <div class="nav-item" onclick="showView('scanner')"><span class="icon">📷</span>Barcode Scanner</div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <h1 id="page-title">Dashboard</h1>
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" placeholder="Search products, orders, clients…">
+    </div>
+    <button class="topbar-btn" onclick="showModal('add-product-modal')">+ Add Product</button>
+    <button class="topbar-btn primary" onclick="showModal('new-order-modal')">+ New Order</button>
+    <div class="avatar">RK</div>
+  </div>
+
+  <div id="content">
+
+    <!-- ======== DASHBOARD ======== -->
+    <div id="view-dashboard" class="view active">
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="kpi-card">
+          <div class="kpi-icon">💰</div>
+          <div class="kpi-label">Total Revenue (MTD)</div>
+          <div class="kpi-value">$284,500</div>
+          <div class="kpi-change kpi-up">▲ 12.4% vs last month</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">📋</div>
+          <div class="kpi-label">Active Orders</div>
+          <div class="kpi-value">47</div>
+          <div class="kpi-change kpi-up">▲ 8 new this week</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">🚢</div>
+          <div class="kpi-label">Shipments in Transit</div>
+          <div class="kpi-value">12</div>
+          <div class="kpi-change kpi-down">▼ 2 delayed</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">⚠️</div>
+          <div class="kpi-label">Pending Payments</div>
+          <div class="kpi-value">$96,200</div>
+          <div class="kpi-change kpi-down">▼ 5 overdue</div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="section-header"><span class="section-title">Revenue — Last 6 Months</span></div>
+          <div class="chart-container"><canvas id="revenueChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-header"><span class="section-title">Orders by Status</span></div>
+          <div class="chart-container"><canvas id="ordersChart"></canvas></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-header"><span class="section-title">Recent Orders</span><span class="btn btn-sm" onclick="showView('orders')">View All →</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Order #</th><th>Client</th><th>Value</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td><b>ORD-0091</b></td><td>Al-Farouq Trading</td><td>$18,400</td><td><span class="badge badge-amber">Processing</span></td></tr>
+                <tr><td><b>ORD-0090</b></td><td>Sunrise Imports KR</td><td>$42,000</td><td><span class="badge badge-blue">Confirmed</span></td></tr>
+                <tr><td><b>ORD-0089</b></td><td>Delta Commercial UK</td><td>$9,850</td><td><span class="badge badge-green">Shipped</span></td></tr>
+                <tr><td><b>ORD-0088</b></td><td>Pacific Goods SG</td><td>$31,200</td><td><span class="badge badge-green">Shipped</span></td></tr>
+                <tr><td><b>ORD-0087</b></td><td>NexTrade Dubai</td><td>$7,600</td><td><span class="badge badge-gray">Delivered</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-header"><span class="section-title">Top Products</span></div>
+          <div class="chart-container"><canvas id="topProductsChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== PRODUCTS ======== -->
+    <div id="view-products" class="view">
+      <div class="catalog-layout">
+        <div>
+          <div class="category-tree">
+            <div class="section-header" style="margin-bottom:12px;"><span style="font-size:13px;font-weight:700;">Categories</span><span style="font-size:18px;cursor:pointer;" onclick="showModal('add-cat-modal')">+</span></div>
+            <div id="cat-tree"></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-header">
+            <div style="display:flex;gap:10px;align-items:center;">
+              <span class="section-title">All Products</span>
+              <span class="badge badge-blue" id="product-count">24 products</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <select class="form-input" style="padding:6px 10px;font-size:12px;">
+                <option>All Categories</option><option>Electronics</option><option>Textiles</option><option>Home & Kitchen</option>
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="showModal('add-product-modal')">+ Add Product</button>
+            </div>
+          </div>
+          <div class="product-grid" id="product-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== INVENTORY ======== -->
+    <div id="view-inventory" class="view">
+      <div class="section-header">
+        <span class="section-title">Inventory Management</span>
+        <button class="btn btn-primary btn-sm">+ Stock Adjustment</button>
+      </div>
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="kpi-card"><div class="kpi-icon">📦</div><div class="kpi-label">Total SKUs</div><div class="kpi-value">148</div></div>
+        <div class="kpi-card"><div class="kpi-icon">✅</div><div class="kpi-label">In Stock</div><div class="kpi-value">124</div><div class="kpi-change kpi-up">84% availability</div></div>
+        <div class="kpi-card"><div class="kpi-icon">⚠️</div><div class="kpi-label">Low Stock</div><div class="kpi-value">18</div><div class="kpi-change kpi-down">Needs reorder</div></div>
+        <div class="kpi-card"><div class="kpi-icon">❌</div><div class="kpi-label">Out of Stock</div><div class="kpi-value">6</div></div>
+      </div>
+      <div class="card">
+        <div class="section-header"><span class="section-title">Stock Levels</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>In Stock</th><th>Reserved</th><th>Available</th><th>Reorder Point</th><th>Status</th></tr></thead>
+            <tbody id="inventory-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== ORDERS ======== -->
+    <div id="view-orders" class="view">
+      <div class="section-header">
+        <span class="section-title">Order Management</span>
+        <button class="btn btn-primary btn-sm" onclick="showModal('new-order-modal')">+ New Order</button>
+      </div>
+      <div class="tabs" style="margin-bottom:16px;">
+        <div class="tab active">All Orders</div>
+        <div class="tab" onclick="filterOrders('Processing')">Processing</div>
+        <div class="tab" onclick="filterOrders('Confirmed')">Confirmed</div>
+        <div class="tab" onclick="filterOrders('Shipped')">Shipped</div>
+        <div class="tab" onclick="filterOrders('Delivered')">Delivered</div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Order #</th><th>Date</th><th>Client</th><th>Country</th><th>Items</th><th>Value</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="orders-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== PAYMENTS ======== -->
+    <div id="view-payments" class="view">
+      <div class="section-header"><span class="section-title">Payment Tracking</span><button class="btn btn-primary btn-sm">+ Record Payment</button></div>
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="kpi-card"><div class="kpi-icon">💵</div><div class="kpi-label">Total Receivable</div><div class="kpi-value">$184,300</div></div>
+        <div class="kpi-card"><div class="kpi-icon">✅</div><div class="kpi-label">Received</div><div class="kpi-value">$88,100</div><div class="kpi-change kpi-up">On time</div></div>
+        <div class="kpi-card"><div class="kpi-icon">⏳</div><div class="kpi-label">Pending</div><div class="kpi-value">$69,400</div></div>
+        <div class="kpi-card"><div class="kpi-icon">🚨</div><div class="kpi-label">Overdue</div><div class="kpi-value">$26,800</div><div class="kpi-change kpi-down">5 invoices</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Payment Methods</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="payment-method"><div class="pm-icon" style="background:#eff6ff;">📜</div><div style="flex:1;"><div style="font-size:13px;font-weight:600;">Letter of Credit (LC)</div><div style="font-size:12px;color:var(--muted);">12 transactions · $96,400</div></div><span class="badge badge-blue">52%</span></div>
+            <div class="payment-method"><div class="pm-icon" style="background:#f0fdf4;">💸</div><div style="flex:1;"><div style="font-size:13px;font-weight:600;">Telegraphic Transfer (T/T)</div><div style="font-size:12px;color:var(--muted);">8 transactions · $54,200</div></div><span class="badge badge-green">29%</span></div>
+            <div class="payment-method"><div class="pm-icon" style="background:#fffbeb;">🏦</div><div style="flex:1;"><div style="font-size:13px;font-weight:600;">Documents against Payment (DP)</div><div style="font-size:12px;color:var(--muted);">5 transactions · $21,800</div></div><span class="badge badge-amber">12%</span></div>
+            <div class="payment-method"><div class="pm-icon" style="background:#faf5ff;">🤝</div><div style="flex:1;"><div style="font-size:13px;font-weight:600;">Open Account</div><div style="font-size:12px;color:var(--muted);">3 transactions · $11,900</div></div><span class="badge badge-purple">6%</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Recent Payments</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Invoice</th><th>Client</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>INV-0041</td><td>Al-Farouq Trading</td><td>$18,400</td><td>LC</td><td><span class="badge badge-amber">Pending</span></td></tr>
+                <tr><td>INV-0040</td><td>Sunrise Imports</td><td>$42,000</td><td>T/T</td><td><span class="badge badge-green">Received</span></td></tr>
+                <tr><td>INV-0039</td><td>Delta Commercial</td><td>$9,850</td><td>DP</td><td><span class="badge badge-red">Overdue</span></td></tr>
+                <tr><td>INV-0038</td><td>Pacific Goods</td><td>$31,200</td><td>LC</td><td><span class="badge badge-blue">Processing</span></td></tr>
+                <tr><td>INV-0037</td><td>NexTrade Dubai</td><td>$7,600</td><td>T/T</td><td><span class="badge badge-green">Received</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== SHIPPING ======== -->
+    <div id="view-shipping" class="view">
+      <div class="section-header"><span class="section-title">Shipping & Logistics</span><button class="btn btn-primary btn-sm">+ New Shipment</button></div>
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="kpi-card"><div class="kpi-icon">🚢</div><div class="kpi-label">In Transit</div><div class="kpi-value">12</div></div>
+        <div class="kpi-card"><div class="kpi-icon">✅</div><div class="kpi-label">Delivered (MTD)</div><div class="kpi-value">34</div></div>
+        <div class="kpi-card"><div class="kpi-icon">⏳</div><div class="kpi-label">Awaiting Clearance</div><div class="kpi-value">4</div></div>
+        <div class="kpi-card"><div class="kpi-icon">⚠️</div><div class="kpi-label">Delayed</div><div class="kpi-value">2</div><div class="kpi-change kpi-down">Needs attention</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Active Shipments</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>SHP #</th><th>Vessel / Flight</th><th>Route</th><th>ETA</th><th>Status</th></tr></thead>
+              <tbody id="shipping-table"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Shipment Tracker — SHP-0022</div>
+          <div style="padding:8px 0;">
+            <div class="track-step"><div><div class="track-dot" style="background:var(--success);"></div><div class="track-line" style="background:var(--success);"></div></div><div><div style="font-size:13px;font-weight:600;">Order Confirmed</div><div style="font-size:12px;color:var(--muted);">Mar 10 · Chittagong, BD</div></div></div>
+            <div class="track-step"><div><div class="track-dot" style="background:var(--success);"></div><div class="track-line" style="background:var(--success);"></div></div><div><div style="font-size:13px;font-weight:600;">Loaded on Vessel</div><div style="font-size:12px;color:var(--muted);">Mar 14 · MV Ever Gold</div></div></div>
+            <div class="track-step"><div><div class="track-dot" style="background:var(--accent);"></div><div class="track-line"></div></div><div><div style="font-size:13px;font-weight:600;color:var(--accent);">In Transit ← Now</div><div style="font-size:12px;color:var(--muted);">Est. Mar 28 · Singapore transship</div></div></div>
+            <div class="track-step"><div><div class="track-dot" style="background:var(--border);"></div><div class="track-line"></div></div><div><div style="font-size:13px;color:var(--muted);">Port of Discharge</div><div style="font-size:12px;color:var(--muted);">Est. Apr 5 · Dubai, UAE</div></div></div>
+            <div class="track-step"><div><div class="track-dot" style="background:var(--border);"></div></div><div><div style="font-size:13px;color:var(--muted);">Delivered to Client</div><div style="font-size:12px;color:var(--muted);">Est. Apr 7 · NexTrade Dubai</div></div></div>
+          </div>
+          <div style="margin-top:12px;padding:12px;background:var(--bg);border-radius:8px;font-size:12px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:var(--muted);">B/L Number</span><span style="font-weight:600;">EVGR240314-022</span></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:var(--muted);">Container</span><span style="font-weight:600;">TCKU3456789 · 40HC</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Freight</span><span style="font-weight:600;">$2,400 · Prepaid</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== CRM ======== -->
+    <div id="view-clients" class="view">
+      <div class="section-header"><span class="section-title">Client & Supplier CRM</span><button class="btn btn-primary btn-sm" onclick="showModal('add-client-modal')">+ Add Client</button></div>
+      <div class="tabs">
+        <div class="tab active">All Clients</div>
+        <div class="tab">Buyers</div>
+        <div class="tab">Suppliers</div>
+        <div class="tab">Agents</div>
+      </div>
+      <div id="client-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;"></div>
+    </div>
+
+    <!-- ======== INVOICES ======== -->
+    <div id="view-invoices" class="view">
+      <div class="section-header"><span class="section-title">Invoices & Documents</span><button class="btn btn-primary btn-sm" onclick="showModal('create-invoice-modal')">+ Create Document</button></div>
+      <div class="tabs">
+        <div class="tab active">Commercial Invoices</div>
+        <div class="tab">Packing Lists</div>
+        <div class="tab">Certificates of Origin</div>
+        <div class="tab">Others</div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Doc #</th><th>Type</th><th>Order</th><th>Client</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="invoices-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== REPORTS ======== -->
+    <div id="view-reports" class="view">
+      <div class="section-header"><span class="section-title">Reports & Analytics</span><button class="btn btn-sm">⬇ Export</button></div>
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="kpi-card"><div class="kpi-icon">💰</div><div class="kpi-label">YTD Revenue</div><div class="kpi-value">$1.24M</div><div class="kpi-change kpi-up">▲ 18% vs last year</div></div>
+        <div class="kpi-card"><div class="kpi-icon">📦</div><div class="kpi-label">Total Orders YTD</div><div class="kpi-value">312</div><div class="kpi-change kpi-up">▲ 24 more</div></div>
+        <div class="kpi-card"><div class="kpi-icon">👥</div><div class="kpi-label">Active Clients</div><div class="kpi-value">68</div><div class="kpi-change kpi-up">▲ 12 new</div></div>
+        <div class="kpi-card"><div class="kpi-icon">🌍</div><div class="kpi-label">Countries Served</div><div class="kpi-value">24</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Monthly Revenue 2025</div>
+          <div class="chart-container"><canvas id="annualChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Revenue by Country</div>
+          <div class="chart-container"><canvas id="countryChart"></canvas></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Top Clients by Revenue</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Client</th><th>Country</th><th>Orders</th><th>Revenue</th><th>Share</th></tr></thead>
+              <tbody>
+                <tr><td><b>Sunrise Imports KR</b></td><td>🇰🇷 South Korea</td><td>28</td><td>$184,200</td><td><div class="progress-bar"><div class="progress-fill" style="width:82%;background:var(--accent);"></div></div></td></tr>
+                <tr><td><b>NexTrade Dubai</b></td><td>🇦🇪 UAE</td><td>22</td><td>$142,600</td><td><div class="progress-bar"><div class="progress-fill" style="width:63%;background:var(--success);"></div></div></td></tr>
+                <tr><td><b>Al-Farouq Trading</b></td><td>🇸🇦 Saudi Arabia</td><td>18</td><td>$98,400</td><td><div class="progress-bar"><div class="progress-fill" style="width:44%;background:var(--warning);"></div></div></td></tr>
+                <tr><td><b>Delta Commercial UK</b></td><td>🇬🇧 UK</td><td>14</td><td>$76,800</td><td><div class="progress-bar"><div class="progress-fill" style="width:34%;background:var(--purple);"></div></div></td></tr>
+                <tr><td><b>Pacific Goods SG</b></td><td>🇸🇬 Singapore</td><td>11</td><td>$58,300</td><td><div class="progress-bar"><div class="progress-fill" style="width:26%;background:var(--accent);"></div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Product Category Performance</div>
+          <div class="chart-container"><canvas id="catPerfChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== STOREFRONT ======== -->
+    <div id="view-storefront" class="view">
+      <div class="section-header"><span class="section-title">Storefront Links — Client Portal</span></div>
+      <div class="grid-2">
+        <div class="card" style="border:2px solid var(--accent);">
+          <div class="section-title" style="margin-bottom:16px;">🔗 Generate New Storefront Link</div>
+          <div class="form-group" style="margin-bottom:12px;"><div class="form-label">CLIENT NAME / COMPANY</div><input class="form-input" id="sf-client" placeholder="e.g. Sunrise Imports KR"></div>
+          <div class="form-group" style="margin-bottom:12px;"><div class="form-label">CATEGORY ACCESS</div>
+            <select class="form-input" id="sf-cat">
+              <option>All Products</option><option>Electronics Only</option><option>Textiles Only</option><option>Home & Kitchen</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><div class="form-label">EXPIRY</div>
+              <select class="form-input" id="sf-expiry">
+                <option value="1">1 Hour</option><option value="6">6 Hours</option><option value="24">24 Hours</option><option value="72" selected>3 Days</option><option value="168">1 Week</option><option value="720">1 Month</option>
+              </select>
+            </div>
+            <div class="form-group"><div class="form-label">SHOW PRICES?</div>
+              <select class="form-input" id="sf-prices">
+                <option>Yes — Show all prices</option><option>FOB only</option><option>CIF only</option><option>No — Hide prices</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:16px;"><div class="form-label">ACCESS PIN (OPTIONAL)</div><input class="form-input" id="sf-pin" placeholder="4-digit PIN (leave blank for none)"></div>
+          <button class="btn btn-primary" style="width:100%;" onclick="generateLink()">🔗 Generate Storefront Link</button>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px;">Active Links</div>
+          <div id="active-links"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== SCANNER ======== -->
+    <div id="view-scanner" class="view">
+      <div style="max-width:600px;margin:0 auto;">
+        <div class="section-header"><span class="section-title">📷 Barcode Scanner</span></div>
+        <div class="card" style="margin-bottom:16px;text-align:center;">
+          <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Scan any product barcode to instantly view product details, pricing, and stock levels.</p>
+          <div id="video-container" style="display:none;">
+            <video id="video-feed" autoplay playsinline></video>
+            <div class="scan-overlay"><div class="scan-line"></div></div>
+          </div>
+          <div id="scanner-placeholder" style="width:100%;height:200px;background:var(--bg);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:16px;">
+            <div style="font-size:48px;margin-bottom:8px;">📷</div>
+            <div style="font-size:13px;color:var(--muted);">Camera preview will appear here</div>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;margin-bottom:16px;">
+            <button class="btn btn-primary" onclick="startScanner()" id="scan-btn">📷 Start Camera Scanner</button>
+            <button class="btn" onclick="stopScanner()" id="stop-btn" style="display:none;">⏹ Stop</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin:16px 0;">
+            <hr style="flex:1;border:none;border-top:1px solid var(--border);">
+            <span style="font-size:12px;color:var(--muted);">OR ENTER MANUALLY</span>
+            <hr style="flex:1;border:none;border-top:1px solid var(--border);">
+          </div>
+          <div style="display:flex;gap:10px;">
+            <input class="form-input" id="barcode-input" placeholder="Type or scan barcode / SKU…" style="flex:1;" onkeydown="if(event.key==='Enter')searchBarcode()">
+            <button class="btn btn-primary" onclick="searchBarcode()">Search</button>
+          </div>
+        </div>
+        <div id="scanner-result" style="display:none;"></div>
+        <div class="card" style="margin-top:16px;">
+          <div class="section-title" style="margin-bottom:12px;">Recent Scans</div>
+          <div id="recent-scans">
+            <div style="font-size:13px;color:var(--muted);text-align:center;padding:20px;">No scans yet. Scan or search a barcode above.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="add-product-modal">
+  <div class="modal">
+    <h2>➕ Add New Product</h2>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">PRODUCT NAME</div><input class="form-input" placeholder="e.g. LED Monitor 24-inch"></div>
+      <div class="form-group"><div class="form-label">SKU</div><input class="form-input" placeholder="e.g. ELEC-LED-24"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">BARCODE / EAN</div><input class="form-input" placeholder="e.g. 8801234567890"></div>
+      <div class="form-group"><div class="form-label">HS CODE</div><input class="form-input" placeholder="e.g. 8528.72"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">CATEGORY</div><select class="form-input"><option>Electronics</option><option>Textiles</option><option>Home & Kitchen</option><option>Industrial</option></select></div>
+      <div class="form-group"><div class="form-label">SUBCATEGORY</div><select class="form-input"><option>Consumer Electronics</option><option>Industrial Equipment</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">FOB PRICE (USD)</div><input class="form-input" placeholder="0.00"></div>
+      <div class="form-group"><div class="form-label">UNIT</div><select class="form-input"><option>PCS</option><option>KG</option><option>SET</option><option>CTN</option><option>MT</option><option>YDS</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">MOQ</div><input class="form-input" placeholder="100"></div>
+      <div class="form-group"><div class="form-label">ORIGIN COUNTRY</div><input class="form-input" placeholder="Bangladesh"></div>
+    </div>
+    <div class="form-group" style="margin-bottom:0;"><div class="form-label">DESCRIPTION</div><textarea class="form-input" rows="3" placeholder="Product description, specs…" style="resize:vertical;"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal();showNotif('Product added successfully!')">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="new-order-modal">
+  <div class="modal">
+    <h2>📋 Create New Order</h2>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">CLIENT</div><select class="form-input"><option>Al-Farouq Trading</option><option>Sunrise Imports KR</option><option>NexTrade Dubai</option><option>Delta Commercial UK</option></select></div>
+      <div class="form-group"><div class="form-label">ORDER TYPE</div><select class="form-input"><option>Sales Order</option><option>Purchase Order</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">PAYMENT TERMS</div><select class="form-input"><option>LC at Sight</option><option>30 Days T/T</option><option>50% Advance + 50% BL</option><option>DP</option></select></div>
+      <div class="form-group"><div class="form-label">INCOTERMS</div><select class="form-input"><option>FOB</option><option>CIF</option><option>CFR</option><option>EXW</option><option>DDP</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">PORT OF LOADING</div><input class="form-input" placeholder="e.g. Chittagong, Bangladesh"></div>
+      <div class="form-group"><div class="form-label">PORT OF DISCHARGE</div><input class="form-input" placeholder="e.g. Dubai, UAE"></div>
+    </div>
+    <div class="form-group" style="margin-bottom:16px;"><div class="form-label">NOTES / SPECIAL INSTRUCTIONS</div><textarea class="form-input" rows="2" style="resize:vertical;"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal();showNotif('Order ORD-0092 created!')">Create Order</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="add-client-modal">
+  <div class="modal">
+    <h2>👤 Add New Client</h2>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">COMPANY NAME</div><input class="form-input" placeholder="Company name"></div>
+      <div class="form-group"><div class="form-label">CLIENT TYPE</div><select class="form-input"><option>Buyer</option><option>Supplier</option><option>Agent</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">CONTACT PERSON</div><input class="form-input" placeholder="Full name"></div>
+      <div class="form-group"><div class="form-label">COUNTRY</div><input class="form-input" placeholder="e.g. United Arab Emirates"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">EMAIL</div><input class="form-input" type="email" placeholder="email@company.com"></div>
+      <div class="form-group"><div class="form-label">PHONE / WHATSAPP</div><input class="form-input" placeholder="+971 …"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">CREDIT LIMIT (USD)</div><input class="form-input" placeholder="50000"></div>
+      <div class="form-group"><div class="form-label">PAYMENT TERMS</div><select class="form-input"><option>LC at Sight</option><option>30 Days T/T</option><option>DP</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal();showNotif('Client added successfully!')">Save Client</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="create-invoice-modal">
+  <div class="modal">
+    <h2>🧾 Create Document</h2>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">DOCUMENT TYPE</div><select class="form-input"><option>Commercial Invoice</option><option>Packing List</option><option>Certificate of Origin</option><option>Bill of Lading Draft</option><option>Proforma Invoice</option></select></div>
+      <div class="form-group"><div class="form-label">LINKED ORDER</div><select class="form-input"><option>ORD-0091</option><option>ORD-0090</option><option>ORD-0089</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">DATE</div><input class="form-input" type="date"></div>
+      <div class="form-group"><div class="form-label">CURRENCY</div><select class="form-input"><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal();showNotif('Document created and ready to download!')">Generate Document</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="add-cat-modal">
+  <div class="modal">
+    <h2>📂 Add Category</h2>
+    <div class="form-group" style="margin-bottom:12px;"><div class="form-label">CATEGORY NAME</div><input class="form-input" placeholder="e.g. Machinery"></div>
+    <div class="form-group" style="margin-bottom:12px;"><div class="form-label">PARENT CATEGORY (leave blank for top-level)</div><select class="form-input"><option value="">— Top Level —</option><option>Electronics</option><option>Textiles</option></select></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal();showNotif('Category added!')">Add Category</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="product-detail-modal">
+  <div class="modal" id="product-detail-content"></div>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+// ============================
+// DATA
+// ============================
+const categories = [
+  { id:1, name:'Electronics', icon:'🔌', subs:['Consumer Electronics','Industrial Equipment','Lighting','Accessories'] },
+  { id:2, name:'Textiles', icon:'👕', subs:['Ready-made Garments','Fabrics & Yarn','Home Textiles','Leather Goods'] },
+  { id:3, name:'Home & Kitchen', icon:'🏠', subs:['Cookware','Furniture','Décor','Storage'] },
+  { id:4, name:'Industrial', icon:'⚙️', subs:['Machinery','Safety Equipment','Tools','Chemicals'] },
+  { id:5, name:'Agriculture', icon:'🌾', subs:['Spices','Grains','Frozen Foods','Seafood'] },
+];
+
+const products = [
+  { id:'P001',name:'LED Monitor 24"',sku:'ELEC-LED-24',barcode:'8801234567890',cat:'Electronics',sub:'Consumer Electronics',price:185,unit:'PCS',moq:100,stock:450,hs:'8528.72',emoji:'🖥️' },
+  { id:'P002',name:'Cotton T-Shirt (White)',sku:'TEX-TS-WHT',barcode:'8809876543210',cat:'Textiles',sub:'Ready-made Garments',price:3.80,unit:'PCS',moq:500,stock:8400,hs:'6109.10',emoji:'👕' },
+  { id:'P003',name:'Industrial Safety Helmet',sku:'IND-SH-001',barcode:'8805544332211',cat:'Industrial',sub:'Safety Equipment',price:8.50,unit:'PCS',moq:200,stock:1200,hs:'6506.10',emoji:'⛑️' },
+  { id:'P004',name:'Non-stick Frying Pan 28cm',sku:'HK-FP-28',barcode:'8807766554433',cat:'Home & Kitchen',sub:'Cookware',price:12.40,unit:'PCS',moq:300,stock:620,hs:'7323.93',emoji:'🍳' },
+  { id:'P005',name:'USB-C Charging Hub 7-Port',sku:'ELEC-HUB-7',barcode:'8803344556677',cat:'Electronics',sub:'Accessories',price:22.00,unit:'PCS',moq:100,stock:380,hs:'8536.90',emoji:'🔌' },
+  { id:'P006',name:'Basmati Rice Premium 25kg',sku:'AGR-BRC-25',barcode:'8808899001122',cat:'Agriculture',sub:'Grains',price:28.00,unit:'BAG',moq:100,stock:2400,hs:'1006.30',emoji:'🌾' },
+  { id:'P007',name:'Denim Jeans (Slim Fit)',sku:'TEX-DJ-SLM',barcode:'8802211334455',cat:'Textiles',sub:'Ready-made Garments',price:11.20,unit:'PCS',moq:200,stock:3200,hs:'6203.42',emoji:'👖' },
+  { id:'P008',name:'LED Flood Light 100W',sku:'ELEC-FL-100',barcode:'8806677889900',cat:'Electronics',sub:'Lighting',price:24.50,unit:'PCS',moq:100,stock:840,hs:'9405.10',emoji:'💡' },
+  { id:'P009',name:'Stainless Steel Cookware Set',sku:'HK-SS-6PC',barcode:'8804455667788',cat:'Home & Kitchen',sub:'Cookware',price:45.00,unit:'SET',moq:50,stock:280,hs:'7323.93',emoji:'🍲' },
+  { id:'P010',name:'Black Pepper Ground 1kg',sku:'AGR-BPG-1K',barcode:'8800011223344',cat:'Agriculture',sub:'Spices',price:6.80,unit:'KG',moq:500,stock:5600,hs:'0904.12',emoji:'🫙' },
+  { id:'P011',name:'Office Chair Ergonomic',sku:'HK-OC-ERG',barcode:'8801122334455',cat:'Home & Kitchen',sub:'Furniture',price:68.00,unit:'PCS',moq:20,stock:85,hs:'9401.30',emoji:'🪑' },
+  { id:'P012',name:'Power Drill 800W',sku:'IND-PD-800',barcode:'8809988776655',cat:'Industrial',sub:'Tools',price:42.00,unit:'PCS',moq:50,stock:190,hs:'8467.21',emoji:'🔧' },
+];
+
+const orders = [
+  { id:'ORD-0091',date:'2025-03-22',client:'Al-Farouq Trading',country:'🇸🇦 Saudi Arabia',items:4,value:18400,payment:'LC',status:'Processing' },
+  { id:'ORD-0090',date:'2025-03-20',client:'Sunrise Imports KR',country:'🇰🇷 South Korea',items:8,value:42000,payment:'T/T',status:'Confirmed' },
+  { id:'ORD-0089',date:'2025-03-18',client:'Delta Commercial UK',country:'🇬🇧 UK',items:3,value:9850,payment:'DP',status:'Shipped' },
+  { id:'ORD-0088',date:'2025-03-15',client:'Pacific Goods SG',country:'🇸🇬 Singapore',items:6,value:31200,payment:'LC',status:'Shipped' },
+  { id:'ORD-0087',date:'2025-03-10',client:'NexTrade Dubai',country:'🇦🇪 UAE',items:2,value:7600,payment:'T/T',status:'Delivered' },
+  { id:'ORD-0086',date:'2025-03-08',client:'Euro Import GmbH',country:'🇩🇪 Germany',items:5,value:24800,payment:'LC',status:'Delivered' },
+  { id:'ORD-0085',date:'2025-03-05',client:'Kairos Trading CA',country:'🇨🇦 Canada',items:3,value:16400,payment:'T/T',status:'Processing' },
+];
+
+const clients = [
+  { name:'Sunrise Imports KR',type:'Buyer',country:'🇰🇷 South Korea',contact:'Kim Jae-won',email:'kim@sunrise.kr',orders:28,revenue:'$184,200',credit:200000 },
+  { name:'NexTrade Dubai',type:'Buyer',country:'🇦🇪 UAE',contact:'Ahmed Al-Rashid',email:'ahmed@nextrade.ae',orders:22,revenue:'$142,600',credit:150000 },
+  { name:'Al-Farouq Trading',type:'Buyer',country:'🇸🇦 Saudi Arabia',contact:'Abdullah Al-Farouq',email:'afarouq@farouq.sa',orders:18,revenue:'$98,400',credit:100000 },
+  { name:'Delta Commercial UK',type:'Buyer',country:'🇬🇧 UK',contact:'James Whitmore',email:'j.whitmore@delta.co.uk',orders:14,revenue:'$76,800',credit:80000 },
+  { name:'Pacific Goods SG',type:'Buyer',country:'🇸🇬 Singapore',contact:'Tan Wei Lin',contact2:'weilin@pacificgoods.sg',orders:11,revenue:'$58,300',credit:60000 },
+  { name:'GlobalTex GmbH',type:'Supplier',country:'🇩🇪 Germany',contact:'Hans Müller',email:'h.muller@globaltex.de',orders:9,revenue:'$41,200',credit:50000 },
+];
+
+const shipments = [
+  { id:'SHP-0024',vessel:'MV Orient Star',route:'CTG → KPK',eta:'Apr 02',status:'In Transit' },
+  { id:'SHP-0023',vessel:'APL London',route:'CTG → JEBEL ALI',eta:'Apr 05',status:'In Transit' },
+  { id:'SHP-0022',vessel:'MV Ever Gold',route:'CTG → DUBAI',eta:'Apr 07',status:'In Transit' },
+  { id:'SHP-0021',vessel:'SG Air Cargo',route:'DAC → LHR',eta:'Mar 29',status:'Delayed' },
+  { id:'SHP-0020',vessel:'ONE Cygnus',route:'CTG → BUSAN',eta:'Mar 31',status:'Customs' },
+];
+
+const inventoryData = [
+  { sku:'ELEC-LED-24',name:'LED Monitor 24"',cat:'Electronics',stock:450,reserved:120,reorder:100,status:'ok' },
+  { sku:'TEX-TS-WHT',name:'Cotton T-Shirt White',cat:'Textiles',stock:8400,reserved:2000,reorder:1000,status:'ok' },
+  { sku:'IND-SH-001',name:'Safety Helmet',cat:'Industrial',stock:1200,reserved:400,reorder:200,status:'ok' },
+  { sku:'HK-FP-28',name:'Non-stick Fry Pan 28cm',cat:'Home',stock:620,reserved:150,reorder:300,status:'ok' },
+  { sku:'ELEC-HUB-7',name:'USB-C Hub 7-Port',cat:'Electronics',stock:380,reserved:80,reorder:150,status:'low' },
+  { sku:'AGR-BRC-25',name:'Basmati Rice 25kg',cat:'Agriculture',stock:2400,reserved:800,reorder:500,status:'ok' },
+  { sku:'TEX-DJ-SLM',name:'Denim Jeans Slim',cat:'Textiles',stock:3200,reserved:900,reorder:1000,status:'ok' },
+  { sku:'ELEC-FL-100',name:'LED Flood Light 100W',cat:'Electronics',stock:840,reserved:200,reorder:200,status:'ok' },
+  { sku:'HK-SS-6PC',name:'Cookware Set 6pc',cat:'Home',stock:280,reserved:80,reorder:100,status:'low' },
+  { sku:'AGR-BPG-1K',name:'Black Pepper 1kg',cat:'Agriculture',stock:5600,reserved:1200,reorder:500,status:'ok' },
+  { sku:'HK-OC-ERG',name:'Ergonomic Office Chair',cat:'Home',stock:85,reserved:30,reorder:50,status:'low' },
+  { sku:'IND-PD-800',name:'Power Drill 800W',cat:'Industrial',stock:190,reserved:40,reorder:100,status:'ok' },
+];
+
+const invoicesData = [
+  { id:'INV-0041',type:'Commercial Invoice',order:'ORD-0091',client:'Al-Farouq Trading',date:'2025-03-22',amount:'$18,400',status:'Pending' },
+  { id:'INV-0040',type:'Commercial Invoice',order:'ORD-0090',client:'Sunrise Imports KR',date:'2025-03-20',amount:'$42,000',status:'Paid' },
+  { id:'PKL-0018',type:'Packing List',order:'ORD-0090',client:'Sunrise Imports KR',date:'2025-03-20',amount:'—',status:'Issued' },
+  { id:'INV-0039',type:'Commercial Invoice',order:'ORD-0089',client:'Delta Commercial UK',date:'2025-03-18',amount:'$9,850',status:'Overdue' },
+  { id:'COO-0011',type:'Certificate of Origin',order:'ORD-0089',client:'Delta Commercial UK',date:'2025-03-18',amount:'—',status:'Issued' },
+  { id:'INV-0038',type:'Proforma Invoice',order:'ORD-0088',client:'Pacific Goods SG',date:'2025-03-15',amount:'$31,200',status:'Accepted' },
+  { id:'PKL-0017',type:'Packing List',order:'ORD-0088',client:'Pacific Goods SG',date:'2025-03-15',amount:'—',status:'Issued' },
+];
+
+// ============================
+// NAV
+// ============================
+const viewTitles = {dashboard:'Dashboard',products:'Product Catalog',inventory:'Inventory',orders:'Order Management',payments:'Payment Tracking',shipping:'Shipping & Logistics',clients:'CRM — Clients & Suppliers',invoices:'Invoices & Documents',reports:'Reports & Analytics',storefront:'Storefront Links',scanner:'Barcode Scanner'};
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  event && event.currentTarget && event.currentTarget.classList.add('active');
+  document.getElementById('page-title').textContent = viewTitles[name]||name;
+  if(name==='reports') setTimeout(renderReportCharts,100);
+  if(name==='dashboard') setTimeout(renderDashCharts,100);
+}
+
+// ============================
+// RENDER PRODUCTS
+// ============================
+function renderProducts() {
+  const grid = document.getElementById('product-grid');
+  grid.innerHTML = products.map(p=>`
+    <div class="product-card" onclick="showProductDetail('${p.id}')">
+      <div class="product-img">${p.emoji}</div>
+      <div class="product-name">${p.name}</div>
+      <div class="product-sku">${p.sku} · HS: ${p.hs}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+        <div class="product-price">$${p.price.toFixed(2)}<span style="font-size:11px;color:var(--muted);font-weight:400">/${p.unit}</span></div>
+        <span class="badge ${p.stock>200?'badge-green':'badge-amber'}">${p.stock} ${p.unit}</span>
+      </div>
+    </div>`).join('');
+}
+
+function showProductDetail(id) {
+  const p = products.find(x=>x.id===id);
+  if(!p) return;
+  document.getElementById('product-detail-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:16px;">
+      <h2 style="font-size:17px;font-weight:700;">${p.emoji} ${p.name}</h2>
+      <span style="cursor:pointer;font-size:20px;color:var(--muted);" onclick="closeModal()">✕</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;margin-bottom:16px;">
+      <div style="padding:10px;background:var(--bg);border-radius:8px;"><div style="color:var(--muted);font-size:11px;font-weight:600;">SKU</div><div style="font-weight:600;margin-top:4px;">${p.sku}</div></div>
+      <div style="padding:10px;background:var(--bg);border-radius:8px;"><div style="color:var(--muted);font-size:11px;font-weight:600;">BARCODE</div><div style="font-weight:600;margin-top:4px;font-family:monospace;">${p.barcode}</div></div>
+      <div style="padding:10px;background:var(--bg);border-radius:8px;"><div style="color:var(--muted);font-size:11px;font-weight:600;">HS CODE</div><div style="font-weight:600;margin-top:4px;">${p.hs}</div></div>
+      <div style="padding:10px;background:var(--bg);border-radius:8px;"><div style="color:var(--muted);font-size:11px;font-weight:600;">CATEGORY</div><div style="font-weight:600;margin-top:4px;">${p.cat} › ${p.sub}</div></div>
+      <div style="padding:10px;background:var(--bg);border-radius:8px;"><div style="color:var(--muted);font-size:11px;font-weight:600;">FOB PRICE</div><div style="font-weight:700;font-size:16px;color:var(--accent);margin-top:4px;">$${p.price.toFixed(2)} / ${p.unit}</div></div>
+      <div style="padding:10px;background:var(--bg);border-radius:8px;"><div style="color:var(--muted);font-size:11px;font-weight:600;">MOQ</div><div style="font-weight:600;margin-top:4px;">${p.moq} ${p.unit}</div></div>
+      <div style="padding:10px;background:var(--bg);border-radius:8px;"><div style="color:var(--muted);font-size:11px;font-weight:600;">CURRENT STOCK</div><div style="font-weight:700;color:var(--success);margin-top:4px;">${p.stock} ${p.unit}</div></div>
+      <div style="padding:10px;background:var(--bg);border-radius:8px;"><div style="color:var(--muted);font-size:11px;font-weight:600;">ORIGIN</div><div style="font-weight:600;margin-top:4px;">Bangladesh 🇧🇩</div></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal()">Close</button><button class="btn btn-primary">Edit Product</button></div>`;
+  showModal('product-detail-modal');
+}
+
+// ============================
+// RENDER CATEGORY TREE
+// ============================
+function renderCatTree() {
+  const tree = document.getElementById('cat-tree');
+  tree.innerHTML = categories.map(c=>`
+    <div class="cat-item" onclick="this.nextSibling.style.display=this.nextSibling.style.display==='none'?'block':'none'">${c.icon} ${c.name}</div>
+    <div style="display:none;">${c.subs.map(s=>`<div class="subcat-item">${s}</div>`).join('')}</div>
+  `).join('');
+}
+
+// ============================
+// RENDER ORDERS
+// ============================
+function renderOrders(filter) {
+  const filtered = filter ? orders.filter(o=>o.status===filter) : orders;
+  const statusColor = {Processing:'badge-amber',Confirmed:'badge-blue',Shipped:'badge-green',Delivered:'badge-gray'};
+  document.getElementById('orders-table').innerHTML = filtered.map(o=>`
+    <tr>
+      <td><b>${o.id}</b></td><td style="color:var(--muted);">${o.date}</td><td>${o.client}</td><td>${o.country}</td><td>${o.items}</td>
+      <td style="font-weight:600;">$${o.value.toLocaleString()}</td><td><span class="badge badge-purple">${o.payment}</span></td>
+      <td><span class="badge ${statusColor[o.status]||'badge-gray'}">${o.status}</span></td>
+      <td><span class="btn btn-sm" onclick="showNotif('Opening order ${o.id}...')">View</span></td>
+    </tr>`).join('');
+}
+function filterOrders(status) {
+  document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  renderOrders(status);
+}
+
+// ============================
+// RENDER INVENTORY
+// ============================
+function renderInventory() {
+  const statusMap = {ok:'badge-green',low:'badge-amber',out:'badge-red'};
+  const statusLabel = {ok:'In Stock',low:'Low Stock',out:'Out of Stock'};
+  document.getElementById('inventory-table').innerHTML = inventoryData.map(i=>`
+    <tr>
+      <td style="font-family:monospace;font-size:12px;">${i.sku}</td><td><b>${i.name}</b></td><td>${i.cat}</td>
+      <td style="font-weight:600;">${i.stock}</td><td style="color:var(--muted);">${i.reserved}</td>
+      <td style="font-weight:600;color:var(--success);">${i.stock-i.reserved}</td><td>${i.reorder}</td>
+      <td><span class="badge ${statusMap[i.status]}">${statusLabel[i.status]}</span></td>
+    </tr>`).join('');
+}
+
+// ============================
+// RENDER CLIENTS
+// ============================
+function renderClients() {
+  document.getElementById('client-cards').innerHTML = clients.map(c=>`
+    <div class="card" style="cursor:pointer;" onclick="showNotif('Opening ${c.name} profile...')">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div style="width:42px;height:42px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;font-weight:700;">${c.name[0]}</div>
+        <div><div style="font-size:14px;font-weight:700;">${c.name}</div><div style="font-size:12px;color:var(--muted);">${c.country} · <span class="badge ${c.type==='Buyer'?'badge-blue':c.type==='Supplier'?'badge-green':'badge-purple'}" style="padding:1px 6px;">${c.type}</span></div></div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);">👤 ${c.contact}</div>
+      <div style="font-size:12px;color:var(--accent);margin-top:2px;">✉️ ${c.email||c.contact2||'—'}</div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;">
+        <div><div style="color:var(--muted);">Orders</div><div style="font-weight:700;font-size:15px;">${c.orders}</div></div>
+        <div><div style="color:var(--muted);">Revenue</div><div style="font-weight:700;font-size:15px;color:var(--success);">${c.revenue}</div></div>
+        <div><div style="color:var(--muted);">Credit Limit</div><div style="font-weight:700;font-size:15px;">$${(c.credit/1000).toFixed(0)}K</div></div>
+      </div>
+    </div>`).join('');
+}
+
+// ============================
+// RENDER SHIPPING
+// ============================
+function renderShipping() {
+  const statusMap = {['In Transit']:'badge-blue',Delayed:'badge-red',Customs:'badge-amber',Delivered:'badge-green'};
+  document.getElementById('shipping-table').innerHTML = shipments.map(s=>`
+    <tr><td><b>${s.id}</b></td><td>${s.vessel}</td><td style="font-family:monospace;font-size:12px;">${s.route}</td><td>${s.eta}</td><td><span class="badge ${statusMap[s.status]||'badge-gray'}">${s.status}</span></td></tr>`).join('');
+}
+
+// ============================
+// RENDER INVOICES
+// ============================
+function renderInvoices() {
+  const statusMap = {Pending:'badge-amber',Paid:'badge-green',Overdue:'badge-red',Issued:'badge-blue',Accepted:'badge-purple'};
+  document.getElementById('invoices-table').innerHTML = invoicesData.map(i=>`
+    <tr>
+      <td><b style="font-family:monospace;">${i.id}</b></td><td>${i.type}</td><td>${i.order}</td><td>${i.client}</td><td style="color:var(--muted);">${i.date}</td>
+      <td style="font-weight:600;">${i.amount}</td><td><span class="badge ${statusMap[i.status]||'badge-gray'}">${i.status}</span></td>
+      <td><span class="btn btn-sm" onclick="showNotif('Downloading ${i.id}...')">⬇ Download</span></td>
+    </tr>`).join('');
+}
+
+// ============================
+// STOREFRONT
+// ============================
+const storefrontLinks = [
+  { client:'Sunrise Imports KR', token:'sk_1a2b3c4d', cat:'All Products', expiry:'2025-03-30 18:00', created:'2025-03-27', active:true },
+  { client:'NexTrade Dubai', token:'sk_5e6f7a8b', cat:'Electronics Only', expiry:'2025-03-28 12:00', created:'2025-03-25', active:false },
+];
+
+function renderStorefrontLinks() {
+  const container = document.getElementById('active-links');
+  container.innerHTML = storefrontLinks.map(l=>`
+    <div class="link-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:13px;font-weight:700;">${l.client}</span>
+        <span class="time-badge" style="background:${l.active?'#f0fdf4':'#f1f5f9'};color:${l.active?'#166534':'#64748b'};">${l.active?'🟢 Active':'⚫ Expired'}</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);">Category: ${l.cat} · Expires: ${l.expiry}</div>
+      <div class="link-url">https://tradeflow.app/store/${l.token}</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm" onclick="showNotif('Link copied to clipboard!')">📋 Copy Link</button>
+        <button class="btn btn-sm" onclick="showNotif('QR Code generated!')">📱 QR Code</button>
+        ${l.active?`<button class="btn btn-sm btn-danger" onclick="showNotif('Link revoked!')">Revoke</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function generateLink() {
+  const client = document.getElementById('sf-client').value || 'New Client';
+  const cat = document.getElementById('sf-cat').value;
+  const expiry = document.getElementById('sf-expiry').value;
+  const hours = parseInt(expiry);
+  const expDate = new Date(Date.now()+hours*3600000);
+  const token = 'sk_'+Math.random().toString(36).substr(2,8);
+  storefrontLinks.unshift({ client,token,cat,expiry:expDate.toLocaleString(),created:new Date().toLocaleDateString(),active:true });
+  renderStorefrontLinks();
+  showNotif('Storefront link generated for '+client+'!');
+  document.getElementById('sf-client').value='';
+}
+
+// ============================
+// BARCODE SCANNER
+// ============================
+let stream = null;
+let scanInterval = null;
+
+function startScanner() {
+  if(!navigator.mediaDevices){showNotif('Camera not supported');return;}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(s=>{
+    stream=s;
+    const video=document.getElementById('video-feed');
+    const placeholder=document.getElementById('scanner-placeholder');
+    const container=document.getElementById('video-container');
+    video.srcObject=s;
+    container.style.display='block';
+    placeholder.style.display='none';
+    document.getElementById('scan-btn').style.display='none';
+    document.getElementById('stop-btn').style.display='inline-flex';
+    if('BarcodeDetector' in window){
+      const detector=new BarcodeDetector({formats:['ean_13','ean_8','code_128','qr_code','code_39','itf']});
+      scanInterval=setInterval(async()=>{
+        try{const barcodes=await detector.detect(video);
+          if(barcodes.length>0){displayScannedProduct(barcodes[0].rawValue);}
+        }catch(e){}
+      },500);
+    } else {showNotif('BarcodeDetector not supported. Use manual input.');}
+  }).catch(()=>showNotif('Camera access denied.'));
+}
+
+function stopScanner() {
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  if(scanInterval){clearInterval(scanInterval);scanInterval=null;}
+  document.getElementById('video-feed').srcObject=null;
+  document.getElementById('video-container').style.display='none';
+  document.getElementById('scanner-placeholder').style.display='flex';
+  document.getElementById('scan-btn').style.display='inline-flex';
+  document.getElementById('stop-btn').style.display='none';
+}
+
+function searchBarcode() {
+  const val = document.getElementById('barcode-input').value.trim();
+  if(!val)return;
+  displayScannedProduct(val);
+  document.getElementById('barcode-input').value='';
+}
+
+function displayScannedProduct(code) {
+  const p = products.find(x=>x.barcode===code||x.sku.toLowerCase()===code.toLowerCase()||x.id.toLowerCase()===code.toLowerCase());
+  const resultEl = document.getElementById('scanner-result');
+  if(p){
+    resultEl.style.display='block';
+    resultEl.innerHTML=`
+      <div class="card" style="border:2px solid var(--success);">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div style="font-size:48px;">${p.emoji}</div>
+          <div style="flex:1;">
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">${p.name}</div>
+            <div style="font-size:12px;color:var(--muted);">${p.sku} · HS: ${p.hs} · Barcode: ${p.barcode}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">${p.cat} › ${p.sub}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:22px;font-weight:800;color:var(--accent);">$${p.price.toFixed(2)}</div>
+            <div style="font-size:11px;color:var(--muted);">per ${p.unit} · MOQ: ${p.moq}</div>
+            <div class="badge ${p.stock>200?'badge-green':'badge-amber'}" style="margin-top:6px;">${p.stock} in stock</div>
+          </div>
+        </div>
+      </div>`;
+    addRecentScan(p,code);
+    showNotif('✅ Product found: '+p.name);
+  } else {
+    resultEl.style.display='block';
+    resultEl.innerHTML=`<div class="card" style="border:2px solid var(--danger);text-align:center;padding:24px;"><div style="font-size:32px;margin-bottom:8px;">🔍</div><div style="font-weight:700;">No product found</div><div style="font-size:13px;color:var(--muted);margin-top:4px;">Barcode: "${code}"</div></div>`;
+    showNotif('❌ Product not found');
+  }
+}
+
+function addRecentScan(p,code) {
+  const el=document.getElementById('recent-scans');
+  const div=document.createElement('div');
+  div.style.cssText='display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;';
+  div.innerHTML=`<span style="font-size:24px;">${p.emoji}</span><div style="flex:1;"><div style="font-weight:600;">${p.name}</div><div style="font-size:11px;color:var(--muted);">${code} · Just now</div></div><div style="font-weight:700;color:var(--accent);">$${p.price.toFixed(2)}</div>`;
+  if(el.querySelector('div[style*="No scans"]')) el.innerHTML='';
+  el.prepend(div);
+}
+
+// ============================
+// CHARTS
+// ============================
+let dashChartsInit=false, reportChartsInit=false;
+function renderDashCharts(){
+  if(dashChartsInit)return; dashChartsInit=true;
+  const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f1f5f9'}}}};
+  new Chart(document.getElementById('revenueChart'),{type:'line',data:{labels:['Oct','Nov','Dec','Jan','Feb','Mar'],datasets:[{data:[182000,201000,198000,224000,248000,284500],borderColor:'#0ea5e9',backgroundColor:'rgba(14,165,233,.1)',fill:true,tension:.4,pointBackgroundColor:'#0ea5e9'}]},options:{...opts,plugins:{legend:{display:false}}}});
+  new Chart(document.getElementById('ordersChart'),{type:'doughnut',data:{labels:['Processing','Confirmed','Shipped','Delivered'],datasets:[{data:[8,14,12,13],backgroundColor:['#f59e0b','#0ea5e9','#10b981','#94a3b8'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:8}}}}});
+  new Chart(document.getElementById('topProductsChart'),{type:'bar',data:{labels:['Denim Jeans','LED Monitor','Basmati Rice','Cotton T-Shirt','Cookware Set'],datasets:[{data:[48200,36800,28400,22100,18600],backgroundColor:['#0ea5e9','#10b981','#f59e0b','#8b5cf6','#ef4444'],borderRadius:6}]},options:{...opts,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{display:false}}}}});
+}
+function renderReportCharts(){
+  if(reportChartsInit)return; reportChartsInit=true;
+  const opts2={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f1f5f9'}}}};
+  new Chart(document.getElementById('annualChart'),{type:'bar',data:{labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],datasets:[{data:[82000,98000,120000,134000,148000,162000,178000,194000,210000,228000,246000,null],backgroundColor:Array(11).fill('#0ea5e9').concat(['transparent']),borderRadius:4}]},options:{...opts2}});
+  new Chart(document.getElementById('countryChart'),{type:'doughnut',data:{labels:['S. Korea','UAE','Saudi Arabia','UK','Singapore','Germany','Others'],datasets:[{data:[26,20,14,11,8,7,14],backgroundColor:['#0ea5e9','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#94a3b8'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},padding:8}}}}});
+  new Chart(document.getElementById('catPerfChart'),{type:'bar',data:{labels:['Textiles','Electronics','Agriculture','Industrial','Home'],datasets:[{data:[440000,310000,180000,140000,170000],backgroundColor:['#0ea5e9','#10b981','#f59e0b','#8b5cf6','#ef4444'],borderRadius:6}]},options:{...opts2}});
+}
+
+// ============================
+// MODALS
+// ============================
+function showModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(){document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open'));}
+document.addEventListener('click',e=>{if(e.target.classList.contains('modal-overlay'))closeModal();});
+
+// ============================
+// NOTIFICATIONS
+// ============================
+function showNotif(msg){
+  const n=document.getElementById('notif');
+  n.textContent=msg;n.style.display='block';
+  setTimeout(()=>n.style.display='none',3000);
+}
+
+// ============================
+// INIT
+// ============================
+renderProducts();
+renderCatTree();
+renderOrders();
+renderInventory();
+renderClients();
+renderShipping();
+renderInvoices();
+renderStorefrontLinks();
+setTimeout(renderDashCharts,100);
+</script>
+</body>
+</html>
